@@ -1,0 +1,68 @@
+version: '3.8'
+
+services:
+  # 1. State Store / Orchestrator Memory
+  redis:
+    image: redis:7-alpine
+    container_name: environmental_redis_test
+    ports:
+      - "6380:6379" # Mapped to 6380 to avoid conflicts with local dev instances
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # 2. The FastAPI Application
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: development
+    container_name: environmental_api_test
+    ports:
+      - "8000:8000"
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - GROQ_API_KEY=${GROQ_API_KEY}
+      # JWT Configuration injected for the API to enforce access
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-test-secret-key-do-not-use-in-prod}
+      - JWT_ALGORITHM=HS256
+    volumes:
+      # Inject chroma_db to fulfill the Locality Principle spec
+      - ./chroma_db:/app/chroma_db
+      # Mount knowledge folder for document access
+      - ./knowledge:/app/knowledge
+      # Mount source files for hot-reload during development
+      - ./main.py:/app/main.py
+      - ./toarim_embedder.py:/app/toarim_embedder.py
+      - ./orchestrator:/app/orchestrator
+    depends_on:
+      redis:
+        condition: service_healthy
+    command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+
+  # 3. Dedicated Pytest Runner
+  test-runner:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: testing
+    container_name: environmental_test_runner
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - GROQ_API_KEY=mock-groq-key-for-testing # Use mocking for LLM calls in tests
+      - JWT_SECRET_KEY=test-secret-key-do-not-use-in-prod
+      - JWT_ALGORITHM=HS256
+      - ENVIRONMENT=testing
+    volumes:
+      - ./tests:/app/tests
+      - ./main.py:/app/main.py
+      - ./chroma_db:/app/chroma_db
+    depends_on:
+      api:
+        condition: service_started
+      redis:
+        condition: service_healthy
+    # Executes tests and generates a coverage report
+    command: pytest tests/ -v --cov=. --cov-report=term-missing
