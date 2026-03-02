@@ -1,0 +1,46 @@
+INFO:     Will watch for changes in these directories: ['/app']
+INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+INFO:     Started reloader process [1] using WatchFiles
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+INFO:     Started server process [8]
+INFO:     Waiting for application startup.
+2026/03/02 17:42:48 WARNING mlflow.utils.git_utils: Failed to import Git (the Git executable is probably not on your PATH), so Git SHA is not available. Error: Failed to initialize: Bad git executable.
+The git executable must be specified in one of the following ways:
+    - be included in your $PATH
+    - be set via $GIT_PYTHON_GIT_EXECUTABLE
+    - explicitly set via git.refresh(<full-path-to-git-executable>)
+
+All git commands will error until this is rectified.
+
+This initial message can be silenced or aggravated in the future by setting the
+$GIT_PYTHON_REFRESH environment variable. Use one of the following values:
+    - quiet|q|silence|s|silent|none|n|0: for no message or exception
+    - warn|w|warning|log|l|1: for a warning message (logging level CRITICAL, displayed by default)
+    - error|e|exception|raise|r|2: for a raised exception
+
+Example:
+    export GIT_PYTHON_REFRESH=quiet
+
+INFO:     Application startup complete.
+Initializing EnvironmentalAsesor Pre-Warmer...
+Using MLflow 2.x tracing compatibility mode
+🏃 View run EnvironmentalAsesor_Startup at: http://mlflow-server:5000/#/experiments/1/runs/0e5a0ffce8024f16997847ee7ffe822e
+🧪 View experiment at: http://mlflow-server:5000/#/experiments/1
+Instantiating ChatGroq (llama-3.1-8b-instant)...
+Instantiating TóarimEmbedder...
+Pre-warming Chroma Vector Store with Local Embedder...
+Compiling Orchestrator Graph with Redis Saver at redis://redis:6379...
+Warning: Failed to connect to Redis Saver. Running without checkpointer. Error: Invalid checkpointer provided. Expected an instance of `BaseCheckpointSaver`, `True`, `False`, or `None`. Received _GeneratorContextManager. Pass a proper saver (e.g., InMemorySaver, AsyncPostgresSaver).
+Pre-Warmer complete. System is ready.
+INFO:     172.18.0.1:34894 - "GET /v1/observability/traces/status HTTP/1.1" 200 OK
+INFO:     172.18.0.1:53926 - "POST /v1/observability/traces/test HTTP/1.1" 200 OK
+Traceback (most recent call last):
+  File "/app/main.py", line 172, in chat_endpoint
+    span.set_input("session_id", body.session_id)
+    ^^^^^^^^^^^^^^
+AttributeError: 'LiveSpan' object has no attribute 'set_input'
+CRITICAL API ERROR: 'LiveSpan' object has no attribute 'set_input'
+INFO:     172.18.0.1:57442 - "POST /v1/chat HTTP/1.1" 500 Internal Server Error

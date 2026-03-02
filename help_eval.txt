@@ -1,0 +1,242 @@
+Help on function evaluate in module mlflow.genai.evaluation.base:
+
+evaluate(data: 'EvaluationDatasetTypes', scorers: list[mlflow.genai.scorers.base.Scorer], predict_fn: Optional[Callable[..., Any]] = None, model_id: str | None = None) -> 'EvaluationResult'
+    Evaluate the performance of a generative AI model/application using specified
+    data and scorers.
+    
+    This function allows you to evaluate a model's performance on a given dataset
+    using various scoring criteria. It supports both built-in scorers provided by
+    MLflow and custom scorers. The evaluation results include metrics and detailed
+    per-row assessments.
+    
+    There are three different ways to use this function:
+    
+    **1. Use Traces to evaluate the model/application.**
+    
+    The `data` parameter takes a DataFrame with `trace` column, which contains a
+    single trace object corresponding to the prediction for the row. This dataframe
+    is easily obtained from the existing traces stored in MLflow, by using the
+    :py:func:`mlflow.search_traces` function.
+    
+    .. code-block:: python
+    
+        import mlflow
+        from mlflow.genai.scorers import Correctness, Safety
+        import pandas as pd
+    
+        # model_id is a string starting with "m-", e.g. "m-074689226d3b40bfbbdf4c3ff35832cd"
+        trace_df = mlflow.search_traces(model_id="<my-model-id>")
+    
+        mlflow.genai.evaluate(
+            data=trace_df,
+            scorers=[Correctness(), Safety()],
+        )
+    
+    Built-in scorers will understand the model inputs, outputs, and other intermediate
+    information e.g. retrieved context, from the trace object. You can also access to
+    the trace object from the custom scorer function by using the `trace` parameter.
+    
+    .. code-block:: python
+    
+        from mlflow.genai.scorers import scorer
+    
+    
+        @scorer
+        def faster_than_one_second(inputs, outputs, trace):
+            return trace.info.execution_duration < 1000
+    
+    **2. Use DataFrame or dictionary with "inputs", "outputs", "expectations" columns.**
+    
+    Alternatively, you can pass inputs, outputs, and expectations (ground truth) as
+    a column in the dataframe (or equivalent list of dictionaries).
+    
+    .. code-block:: python
+    
+        import mlflow
+        from mlflow.genai.scorers import Correctness
+        import pandas as pd
+    
+        data = pd.DataFrame(
+            [
+                {
+                    "inputs": {"question": "What is MLflow?"},
+                    "outputs": "MLflow is an ML platform",
+                    "expectations": "MLflow is an ML platform",
+                },
+                {
+                    "inputs": {"question": "What is Spark?"},
+                    "outputs": "I don't know",
+                    "expectations": "Spark is a data engine",
+                },
+            ]
+        )
+    
+        mlflow.genai.evaluate(
+            data=data,
+            scorers=[Correctness()],
+        )
+    
+    **3. Pass `predict_fn` and input samples (and optionally expectations).**
+    
+    If you want to generate the outputs and traces on-the-fly from your input samples,
+    you can pass a callable to the `predict_fn` parameter. In this case, MLflow will
+    pass the inputs to the `predict_fn` as keyword arguments. Therefore, the "inputs"
+    column must be a dictionary with the parameter names as keys.
+    
+    .. code-block:: python
+    
+        import mlflow
+        from mlflow.genai.scorers import Correctness, Safety
+        import openai
+    
+        # Create a dataframe with input samples
+        data = pd.DataFrame(
+            [
+                {"inputs": {"question": "What is MLflow?"}},
+                {"inputs": {"question": "What is Spark?"}},
+            ]
+        )
+    
+    
+        # Define a predict function to evaluate. The "inputs" column will be
+        # passed to the prediction function as keyword arguments.
+        def predict_fn(question: str) -> str:
+            response = openai.OpenAI().chat.completions.create(
+                model="gpt-4o-mini",
+                messages=[{"role": "user", "content": question}],
+            )
+            return response.choices[0].message.content
+    
+    
+        mlflow.genai.evaluate(
+            data=data,
+            predict_fn=predict_fn,
+            scorers=[Correctness(), Safety()],
+        )
+    
+    **4. Pass a ConversationSimulator for multi-turn evaluation.**
+    
+    For multi-turn evaluation, you can pass a ConversationSimulator to the `data`
+    parameter along with a `predict_fn`. The simulator will generate conversations
+    by simulating user interactions with your agent, and the resulting traces will
+    be evaluated.
+    
+    The `predict_fn` must follow the OpenAI Responses API format
+    (https://platform.openai.com/docs/api-reference/responses):
+    
+    - It must accept an ``input`` parameter containing the conversation history
+      as a list of message dictionaries (e.g., ``[{"role": "user", "content": "..."}]``)
+    - It may accept additional keyword arguments from the test case's ``context`` field
+    - It should return a response (the assistant's message content will be extracted)
+    
+    .. code-block:: python
+    
+        import mlflow
+        from mlflow.genai.simulators import ConversationSimulator
+        from mlflow.genai.scorers import Safety
+    
+        simulator = ConversationSimulator(
+            test_cases=[
+                {
+                    "goal": "Learn about MLflow tracking",
+                    "persona": "A beginner",
+                    "context": {"user_id": "123"},  # passed as kwargs to predict_fn
+                },
+            ],
+            max_turns=3,
+        )
+    
+    
+        def predict_fn(input: list[dict], **kwargs) -> dict:
+            # input is the conversation history: [{"role": "user", "content": "..."}, ...]
+            # kwargs contains context from test case (e.g., user_id="123")
+            response = client.chat.completions.create(
+                model="gpt-4o-mini",
+                messages=input,
+            )
+            return response
+    
+    
+        mlflow.genai.evaluate(
+            data=simulator,
+            predict_fn=predict_fn,
+            scorers=[Safety()],
+        )
+    
+    Args:
+        data: Dataset for the evaluation. Must be one of the following formats:
+    
+            * An EvaluationDataset entity
+            * Pandas DataFrame
+            * Spark DataFrame
+            * List of dictionaries
+            * List of `Trace` objects
+            * A ConversationSimulator (requires `predict_fn`)
+    
+            The dataset must include either of the following columns:
+    
+            1. `trace` column that contains a single trace object corresponding
+                to the prediction for the row.
+    
+                If this column is present, MLflow extracts inputs, outputs, assessments,
+                and other intermediate information e.g. retrieved context, from the trace
+                object and uses them for scoring. When this column is present, the
+                `predict_fn` parameter must not be provided.
+    
+            2. `inputs`, `outputs`, `expectations` columns.
+    
+                Alternatively, you can pass inputs, outputs, and expectations(ground
+                truth) as a column in the dataframe (or equivalent list of dictionaries).
+    
+                - inputs (required): Column containing inputs for evaluation. The value
+                  must be a dictionary. When `predict_fn` is provided, MLflow will pass
+                  the inputs to the `predict_fn` as keyword arguments. For example,
+    
+                  * predict_fn: `def predict_fn(question: str, context: str) -> str`
+                  * inputs: `{"question": "What is MLflow?", "context": "MLflow is an ML platform"}`
+                  * `predict_fn` will receive "What is MLflow?" as the first argument
+                    (`question`) and "MLflow is an ML platform" as the second argument (`context`)
+    
+                - outputs (optional): Column containing model or app outputs.
+                  If this column is present, `predict_fn` must not be provided.
+    
+                - expectations (optional): Column containing a dictionary of ground truths.
+    
+            For list of dictionaries, each dict should follow the above schema.
+    
+            Optional columns:
+                - tags (optional): Column containing a dictionary of tags. The tags will be logged
+                                   to the respective traces.
+    
+        scorers: A list of Scorer objects that produces evaluation scores from
+            inputs, outputs, and other additional contexts. MLflow provides pre-defined
+            scorers, but you can also define custom ones.
+    
+        predict_fn: The target function to be evaluated. The specified function will be
+            executed for each row in the input dataset, and outputs will be used for
+            scoring.
+    
+            The function must emit a single trace per call. If it doesn't, decorate
+            the function with @mlflow.trace decorator to ensure a trace to be emitted.
+    
+            Both synchronous and asynchronous (async def) functions are supported. Async
+            functions are automatically detected and wrapped to run synchronously with a
+            configurable timeout (default: 300 seconds). Set the timeout using the
+            MLFLOW_GENAI_EVAL_ASYNC_TIMEOUT environment variable.
+    
+        model_id: Optional model identifier (e.g. "m-074689226d3b40bfbbdf4c3ff35832cd")
+            to associate with the evaluation results. Can be also set globally via the
+            :py:func:`mlflow.set_active_model` function.
+    
+    Returns:
+        An :py:class:`mlflow.genai.evaluation.entities.EvaluationResult` object.
+    
+    Note:
+        Certain advanced features of this function are only supported on Databricks.
+        The tracking URI must be set to Databricks to use these features.
+    
+    .. warning::
+    
+        This function is not thread-safe. Please do not use it in multi-threaded
+        environments.
+
