@@ -51,11 +51,14 @@ htmlcov/
 # Docker Volumes (Local Data — Never Commit)
 # ==============================================================================
 chroma_db/
+mlruns/
 
 # ==============================================================================
 # Knowledge Base PDFs (Large Binary Files)
 # ==============================================================================
 knowledge/*.pdf
+constitution.md
+toarim_embedder.py
 
 # ==============================================================================
 # AI Agent / Tool Artifacts
@@ -81,3 +84,77 @@ upload_knowledge.py
 *.log
 *.tmp
 *.bak
+
+# ==============================================================================
+# React Native / Expo Frontend Microservice
+# ==============================================================================
+# Dependencies
+node_modules/
+frontend/node_modules/
+.pnp
+.pnp.js
+
+# Expo / React Native cache
+.expo/
+frontend/.expo/
+frontend/.expo-shared/
+frontend/dist/
+frontend/web-build/
+*.jsc
+*.jsbundle
+
+# Environment Variables (CRITICAL)
+.env
+.env.*
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+frontend/.env
+frontend/.env.*
+
+# Debug logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Metro Bundler
+frontend/metro.config.js
+frontend/metro.config.json
+frontend/.metro-health-check*
+
+# TypeScript
+*.tsbuildinfo
+
+# OS / IDE
+.DS_Store
+*.pem
+.idea/
+.vscode/
+
+# Native Builds (iOS)
+frontend/ios/Pods/
+frontend/ios/build/
+frontend/ios/*.xcworkspace
+frontend/ios/DerivedData/
+frontend/ios/*.xcodeproj/project.xcworkspace/xcuserdata/
+frontend/ios/*.xcworkspace/xcuserdata/
+frontend/ios/Podfile.lock
+
+# Native Builds (Android)
+frontend/android/.gradle/
+frontend/android/app/build/
+frontend/android/build/
+frontend/android/app/*.apk
+frontend/android/app/*.aab
+frontend/android/gradle/
+
+# Testing
+frontend/coverage/
+
+# Temporary files
+.tmp/
+temp/
+frontend/.tmp/
+frontend/temp/

@@ -28,6 +28,12 @@ services:
       # JWT Configuration injected for the API to enforce access
       - JWT_SECRET_KEY=${JWT_SECRET_KEY:-test-secret-key-do-not-use-in-prod}
       - JWT_ALGORITHM=HS256
+      # MLflow 3.10.0 Configuration
+      - MLFLOW_TRACKING_URI=http://mlflow-server:5000
+      - MLFLOW_EXPERIMENT_NAME=EnvironmentalAsesor_Prod
+      - MLFLOW_TRACING_ASYNC_LOGGING=true
+      - MLFLOW_ENABLE_WORKSPACES=true
+      - MLFLOW_SERVER_HEALTH_ENDPOINT=true
     volumes:
       # Inject chroma_db to fulfill the Locality Principle spec
       - ./chroma_db:/app/chroma_db
@@ -40,9 +46,33 @@ services:
     depends_on:
       redis:
         condition: service_healthy
+      mlflow-server:
+        condition: service_started
     command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
 
-  # 3. Dedicated Pytest Runner
+  # 3. MLflow 3.10.0 Tracking Server (from GHCR)
+  mlflow-server:
+    image: ghcr.io/mlflow/mlflow:v3.10.0
+    container_name: environmental_mlflow_test
+    ports:
+      - "5000:5000"
+      - "5001:5001" # MLflow UI port
+    volumes:
+      - ./mlruns:/mlruns
+    environment:
+      - MLFLOW_TRACKING_URI=http://localhost:5000
+      - MLFLOW_BACKEND_STORE_URI=sqlite:////mlruns/mlflow.db
+      - MLFLOW_ARTIFACT_ROOT=/mlruns/artifacts
+      - MLFLOW_ENABLE_WORKSPACES=true
+    command: >
+      mlflow server
+      --backend-store-uri sqlite:////mlruns/mlflow.db
+      --default-artifact-root /mlruns/artifacts
+      --host 0.0.0.0
+      --port 5000
+      --allowed-hosts "*"
+
+  # 4. Dedicated Pytest Runner
   test-runner:
     build:
       context: .
@@ -55,6 +85,8 @@ services:
       - JWT_SECRET_KEY=test-secret-key-do-not-use-in-prod
       - JWT_ALGORITHM=HS256
       - ENVIRONMENT=testing
+      - MLFLOW_TRACKING_URI=http://mlflow-server:5000
+      - MLFLOW_EXPERIMENT_NAME=EnvironmentalAsesor_Test
     volumes:
       - ./tests:/app/tests
       - ./main.py:/app/main.py
@@ -64,5 +96,7 @@ services:
         condition: service_started
       redis:
         condition: service_healthy
+      mlflow-server:
+        condition: service_started
     # Executes tests and generates a coverage report
     command: pytest tests/ -v --cov=. --cov-report=term-missing

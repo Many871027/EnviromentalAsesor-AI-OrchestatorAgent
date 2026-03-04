@@ -1,0 +1,117 @@
+version: '3.8'
+
+services:
+  # 1. State Store / Orchestrator Memory
+  redis:
+    image: redis:7-alpine
+    container_name: env_redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - env_network
+
+  # 2. ChromaDB Vector Store
+  chromadb:
+    image: chromadb/chroma:latest
+    container_name: env_chromadb
+    ports:
+      - "8001:8001"
+    volumes:
+      - chroma_data:/chroma/chroma
+    networks:
+      - env_network
+
+  # 3. MLflow 3.10.0 Tracking Server
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v3.10.0
+    container_name: env_mlflow
+    ports:
+      - "5000:5000"
+    volumes:
+      - mlflow_data:/mlruns
+    environment:
+      - MLFLOW_TRACKING_URI=http://localhost:5000
+      - MLFLOW_BACKEND_STORE_URI=sqlite:////mlruns/mlflow.db
+      - MLFLOW_ARTIFACT_ROOT=/mlruns/artifacts
+      - MLFLOW_ENABLE_WORKSPACES=true
+    command: >
+      mlflow server
+      --backend-store-uri sqlite:////mlruns/mlflow.db
+      --default-artifact-root /mlruns/artifacts
+      --host 0.0.0.0
+      --port 5000
+      --allowed-hosts "*"
+    networks:
+      - env_network
+
+  # 4. The FastAPI Application
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: development
+    container_name: env_backend
+    ports:
+      - "8000:8000"
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - CHROMA_HOST=chromadb
+      - CHROMA_PORT=8001
+      - GROQ_API_KEY=${GROQ_API_KEY}
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-dev-secret-key-do-not-use-in-prod}
+      - JWT_ALGORITHM=HS256
+      - MLFLOW_TRACKING_URI=http://mlflow:5000
+      - MLFLOW_EXPERIMENT_NAME=EnvironmentalAsesor_Prod
+      - MLFLOW_TRACING_ASYNC_LOGGING=true
+    volumes:
+      - ./chroma_db:/app/chroma_db
+      - ./knowledge:/app/knowledge
+      - ./main.py:/app/main.py
+      - ./toarim_embedder.py:/app/toarim_embedder.py
+      - ./orchestrator:/app/orchestrator
+    depends_on:
+      redis:
+        condition: service_healthy
+      chromadb:
+        condition: service_started
+      mlflow:
+        condition: service_started
+    command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+    networks:
+      - env_network
+
+  # 5. React Native Frontend (Expo)
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: env_frontend
+    ports:
+      - "8081:8081"
+      - "8082:8082"
+    environment:
+      - EXPO_PUBLIC_API_URL=http://backend:8000
+      - NODE_ENV=development
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+      - /app/.expo
+    depends_on:
+      - backend
+    command: >
+      sh -c "npm install && npx expo start --port 8081"
+    networks:
+      - env_network
+
+networks:
+  env_network:
+    driver: bridge
+
+volumes:
+  chroma_data:
+  mlflow_data:

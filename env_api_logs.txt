@@ -1,0 +1,45 @@
+INFO:     Will watch for changes in these directories: ['/app']
+INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+INFO:     Started reloader process [1] using WatchFiles
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+INFO:     Started server process [8]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+2026/03/02 15:42:01 WARNING mlflow.utils.autologging_utils: Encountered unexpected error during autologging: <Token var=<ContextVar name='current_context' default={} at 0x7276926f2b60> at 0x727674909a80> was created in a different Context
+2026/03/02 15:42:01 WARNING mlflow.utils.autologging_utils: Encountered unexpected error during autologging: <Token var=<ContextVar name='current_context' default={} at 0x7276926f2b60> at 0x727674909e00> was created in a different Context
+2026/03/02 15:42:01 WARNING mlflow.utils.autologging_utils: Encountered unexpected error during autologging: <Token var=<ContextVar name='current_context' default={} at 0x7276926f2b60> at 0x727674908dc0> was created in a different Context
+2026/03/02 15:42:02 WARNING mlflow.utils.autologging_utils: Encountered unexpected error during autologging: <Token var=<ContextVar name='current_context' default={} at 0x7276926f2b60> at 0x727681309180> was created in a different Context
+2026/03/02 15:42:02 WARNING mlflow.utils.autologging_utils: Encountered unexpected error during autologging: <Token var=<ContextVar name='current_context' default={} at 0x7276926f2b60> at 0x727689c99e00> was created in a different Context
+2026/03/02 15:42:05 WARNING mlflow.utils.autologging_utils: Encountered unexpected error during autologging: <Token var=<ContextVar name='current_context' default={} at 0x7276926f2b60> at 0x727674923e40> was created in a different Context
+2026/03/02 15:42:05 WARNING mlflow.utils.autologging_utils: Encountered unexpected error during autologging: <Token var=<ContextVar name='current_context' default={} at 0x7276926f2b60> at 0x7276748f3a00> was created in a different Context
+2026/03/02 15:42:05 WARNING mlflow.utils.autologging_utils: Encountered unexpected error during autologging: <Token var=<ContextVar name='current_context' default={} at 0x7276926f2b60> at 0x7276749091c0> was created in a different Context
+2026/03/02 15:42:05 WARNING mlflow.utils.autologging_utils: Encountered unexpected error during autologging: <Token var=<ContextVar name='current_context' default={} at 0x7276926f2b60> at 0x7276748f3bc0> was created in a different Context
+2026/03/02 15:42:05 WARNING mlflow.utils.autologging_utils: Encountered unexpected error during autologging: <Token var=<ContextVar name='current_context' default={} at 0x7276926f2b60> at 0x72767490aa00> was created in a different Context
+2026/03/02 15:42:05 WARNING mlflow.utils.autologging_utils: Encountered unexpected error during autologging: <Token var=<ContextVar name='current_context' default={} at 0x7276926f2b60> at 0x72767490aa00> was created in a different Context
+2026/03/02 15:42:05 WARNING mlflow.utils.autologging_utils: Encountered unexpected error during autologging: <Token var=<ContextVar name='current_context' default={} at 0x7276926f2b60> at 0x727681351500> was created in a different Context
+Initializing EnvironmentalAsesor Pre-Warmer...
+Instantiating ChatGroq (llama-3.1-8b-instant)...
+Instantiating TóarimEmbedder...
+Pre-warming Chroma Vector Store with Local Embedder...
+Compiling Orchestrator Graph with Redis Saver at redis://redis:6379...
+Warning: Failed to connect to Redis Saver. Running without checkpointer. Error: Invalid checkpointer provided. Expected an instance of `BaseCheckpointSaver`, `True`, `False`, or `None`. Received _GeneratorContextManager. Pass a proper saver (e.g., InMemorySaver, AsyncPostgresSaver).
+Pre-Warmer complete. System is ready.
+Error in memo_drafter_node: RESOURCE_DOES_NOT_EXIST: Prompt with name=environmental-memo-drafter@production not found
+INFO:     172.18.0.1:47324 - "POST /v1/chat HTTP/1.1" 200 OK
+2026/03/02 15:46:08 WARNING mlflow.utils.autologging_utils: Encountered unexpected error during autologging: <Token var=<ContextVar name='current_context' default={} at 0x7276926f2b60> at 0x72767496d140> was created in a different Context
+2026/03/02 15:46:08 WARNING mlflow.utils.autologging_utils: Encountered unexpected error during autologging: <Token var=<ContextVar name='current_context' default={} at 0x7276926f2b60> at 0x727683ef0040> was created in a different Context
+2026/03/02 15:46:08 WARNING mlflow.utils.autologging_utils: Encountered unexpected error during autologging: <Token var=<ContextVar name='current_context' default={} at 0x7276926f2b60> at 0x72766c0cfcc0> was created in a different Context
+2026/03/02 15:46:08 WARNING mlflow.utils.autologging_utils: Encountered unexpected error during autologging: <Token var=<ContextVar name='current_context' default={} at 0x7276926f2b60> at 0x72766c0c3940> was created in a different Context
+2026/03/02 15:46:09 WARNING mlflow.utils.autologging_utils: Encountered unexpected error during autologging: <Token var=<ContextVar name='current_context' default={} at 0x7276926f2b60> at 0x72766c0cd3c0> was created in a different Context
+2026/03/02 15:46:09 WARNING mlflow.utils.autologging_utils: Encountered unexpected error during autologging: <Token var=<ContextVar name='current_context' default={} at 0x7276926f2b60> at 0x727674988f00> was created in a different Context
+2026/03/02 15:46:09 WARNING mlflow.utils.autologging_utils: Encountered unexpected error during autologging: <Token var=<ContextVar name='current_context' default={} at 0x7276926f2b60> at 0x72767497b4c0> was created in a different Context
+2026/03/02 15:46:10 WARNING mlflow.utils.autologging_utils: Encountered unexpected error during autologging: <Token var=<ContextVar name='current_context' default={} at 0x7276926f2b60> at 0x727674980700> was created in a different Context
+2026/03/02 15:46:10 WARNING mlflow.utils.autologging_utils: Encountered unexpected error during autologging: <Token var=<ContextVar name='current_context' default={} at 0x7276926f2b60> at 0x72767492c2c0> was created in a different Context
+2026/03/02 15:46:10 WARNING mlflow.utils.autologging_utils: Encountered unexpected error during autologging: <Token var=<ContextVar name='current_context' default={} at 0x7276926f2b60> at 0x72767498b480> was created in a different Context
+2026/03/02 15:46:10 WARNING mlflow.utils.autologging_utils: Encountered unexpected error during autologging: <Token var=<ContextVar name='current_context' default={} at 0x7276926f2b60> at 0x72767498bac0> was created in a different Context
+2026/03/02 15:46:11 WARNING mlflow.utils.autologging_utils: Encountered unexpected error during autologging: <Token var=<ContextVar name='current_context' default={} at 0x7276926f2b60> at 0x727681309640> was created in a different Context
+Error in memo_drafter_node: RESOURCE_DOES_NOT_EXIST: Prompt with name=environmental-memo-drafter@production not found
+INFO:     172.18.0.1:44926 - "POST /v1/chat HTTP/1.1" 200 OK
