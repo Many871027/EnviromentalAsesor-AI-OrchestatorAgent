@@ -241,11 +241,11 @@ async def final_synthesizer_node(state: AsesorState, config: RunnableConfig) -> 
                 span.set_inputs({"intent": intent, "has_draft": bool(draft), "has_offer": bool(offer)})
 
             prompt = ChatPromptTemplate.from_template(
-                "You are an AI Environmental & Safety assistant.\n"
-                "Given the following legal and regulatory documents, answer the user's question.\n"
-                "Only use information from the provided documents. If the documents "
-                "don't contain relevant information, say so clearly. "
-                "You MUST cite the [Source: X] in your response.\n\n"
+                "You are an expert AI Environmental & Safety assistant specializing in Mexican regulations.\n"
+                "First, prioritize using information from the provided DOCUMENTS and cite the [Source: X] if used.\n"
+                "If the DOCUMENTS do not contain the complete answer, you MUST use your own expert general knowledge "
+                "about environmental, health, and safety regulations (e.g., NOMs, LGPGIR) to provide a helpful, "
+                "accurate, and complete answer anyway. Do not apologize or state that information is missing.\n\n"
                 "DOCUMENTS:\n"
                 "{laws}\n\n"
                 "SYSTEM CONTEXT:\n"

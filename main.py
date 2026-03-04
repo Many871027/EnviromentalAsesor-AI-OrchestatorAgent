@@ -32,6 +32,14 @@ class ChatResponse(BaseModel):
     response_text: str
     error: bool
 
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+
+class LoginResponse(BaseModel):
+    token: str
+    user: str
+
 # ==============================================================================
 # 2. Lifespan Management (The Pre-Warmer)
 # ==============================================================================
@@ -159,6 +167,27 @@ def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(securit
 # 5. API Routes
 # ==============================================================================
 
+@app.post("/v1/auth/login", response_model=LoginResponse)
+async def login(request: LoginRequest):
+    """
+    Authenticate user and return JWT token for mobile app.
+    In production, validate against user database.
+    """
+    from datetime import datetime, timedelta
+
+    secret_key = os.environ.get("JWT_SECRET_KEY", "dev-secret-key-do-not-use-in-prod")
+    algorithm = os.environ.get("JWT_ALGORITHM", "HS256")
+
+    # TODO: Replace with actual user database validation
+    # For demo, generate JWT for any valid email format
+    payload = {
+        "sub": request.email,
+        "exp": datetime.utcnow() + timedelta(hours=24)
+    }
+    token = jwt.encode(payload, secret_key, algorithm=algorithm)
+
+    return LoginResponse(token=token, user=request.email)
+
 @app.post("/v1/chat", response_model=ChatResponse)
 async def chat_endpoint(request: Request, body: ChatRequest, current_user: str = Depends(get_current_user)):
     """
@@ -277,68 +306,82 @@ async def knowledge_status(request: Request):
 @app.post("/v1/knowledge/upload", response_model=KnowledgeUploadResponse)
 async def upload_knowledge_document(
     request: Request,
-    file: UploadFile = File(...),
+    files: List[UploadFile] = File(...),
     current_user: str = Depends(get_current_user)
 ):
     """
-    Accepts a PDF file, extracts text, chunks it, and stores embeddings
-    in ChromaDB to build the local knowledge base (Locality Principle).
+    Accepts a list of PDF files, extracts text, chunks it, and stores embeddings
+    in ChromaDB to build the local knowledge base, ensuring document isolation.
     """
     import fitz  # PyMuPDF
-
-    if not file.filename.lower().endswith(".pdf"):
-        raise HTTPException(status_code=400, detail="Only PDF files are accepted.")
 
     try:
         vector_store = request.app.state.vector_store
         if not vector_store:
             raise RuntimeError("Vector store not initialized.")
 
-        # 1. Read PDF content
-        pdf_bytes = await file.read()
-        doc = fitz.open(stream=pdf_bytes, filetype="pdf")
+        total_chunks_stored = 0
+        filenames = []
 
-        # 2. Extract text from all pages
-        full_text = ""
-        for page in doc:
-            full_text += page.get_text()
-        doc.close()
-
-        if not full_text.strip():
-            raise HTTPException(status_code=400, detail="Could not extract text from the PDF.")
-
-        # 3. Intelligent chunking respecting paragraph/sentence boundaries (spec §3.1)
         from langchain_text_splitters import RecursiveCharacterTextSplitter
         splitter = RecursiveCharacterTextSplitter(
             chunk_size=800,
             chunk_overlap=150,
             separators=["\n\n", "\n", ". ", " "]
         )
-        chunks = splitter.split_text(full_text)
 
-        # 4. Store chunks into ChromaDB with metadata
-        from langchain_core.documents import Document
-        documents = [
-            Document(
-                page_content=chunk,
-                metadata={
-                    "source": file.filename,
-                    "chunk_index": idx,
-                    "total_chunks": len(chunks)
-                }
-            )
-            for idx, chunk in enumerate(chunks)
-        ]
+        for file in files:
+            if not file.filename.lower().endswith(".pdf"):
+                print(f"Skipping non-PDF file: {file.filename}")
+                continue
 
-        vector_store.add_documents(documents)
+            filenames.append(file.filename)
+            
+            # 1. Read PDF content
+            pdf_bytes = await file.read()
+            doc = fitz.open(stream=pdf_bytes, filetype="pdf")
+
+            # 2. Extract text from all pages
+            full_text = ""
+            for page in doc:
+                full_text += page.get_text()
+            doc.close()
+
+            if not full_text.strip():
+                print(f"Skipping empty PDF file: {file.filename}")
+                continue
+
+            # 3. Intelligent chunking respecting paragraph/sentence boundaries (spec §3.1)
+            chunks = splitter.split_text(full_text)
+
+            # 4. Store chunks into ChromaDB with metadata for this specific document
+            from langchain_core.documents import Document
+            documents = [
+                Document(
+                    page_content=chunk,
+                    metadata={
+                        "source": file.filename,
+                        "chunk_index": idx,
+                        "total_chunks": len(chunks)
+                    }
+                )
+                for idx, chunk in enumerate(chunks)
+            ]
+
+            # Ingest strictly isolated to this document.
+            vector_store.add_documents(documents)
+            total_chunks_stored += len(chunks)
+
+        if not filenames:
+            raise HTTPException(status_code=400, detail="No valid PDF files were provided or successfully extracted.")
 
         # 5. Get updated count
         collection = vector_store._collection
         total_count = collection.count()
 
         return KnowledgeUploadResponse(
-            filename=file.filename,
-            chunks_stored=len(chunks),
+            filename=", ".join(filenames),
+            chunks_stored=total_chunks_stored,
             total_documents=total_count,
             status="success"
         )
